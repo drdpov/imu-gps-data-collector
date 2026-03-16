@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -38,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private val statusText = mutableStateOf("Idle")
     private val lastGps = mutableStateOf("")
     private val sessionSaved = mutableStateOf(false)
+    private val gpsStatus = mutableStateOf(LoggerService.GpsStatus.DISABLED)
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
             if (!service.isRecording.get()) return
             imuCount.value = service.imuSampleCount
             gpsCount.value = service.gpsSampleCount
+            gpsStatus.value = service.gpsStatus
             statusText.value = "Recording: ${service.sessionName}"
             val lat = service.lastLat
             val lon = service.lastLon
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         statusText = statusText.value,
                         lastGps = lastGps.value,
                         sessionSaved = sessionSaved.value,
+                        gpsStatus = gpsStatus.value,
                         onRecordClick = {
                             if (isRecording.value) stopRecording()
                             else checkPermissionsAndRecord()
@@ -168,9 +170,21 @@ fun LoggerScreen(
     statusText: String,
     lastGps: String,
     sessionSaved: Boolean,
+    gpsStatus: LoggerService.GpsStatus,
     onRecordClick: () -> Unit,
     onShareClick: () -> Unit
 ) {
+    val gpsColor = when (gpsStatus) {
+        LoggerService.GpsStatus.CONNECTED -> Color(0xFF43A047)
+        LoggerService.GpsStatus.WAITING   -> Color(0xFFFFA000)
+        LoggerService.GpsStatus.DISABLED  -> Color(0xFFE53935)
+    }
+    val gpsLabel = when (gpsStatus) {
+        LoggerService.GpsStatus.CONNECTED -> "GPS: connected"
+        LoggerService.GpsStatus.WAITING   -> "GPS: waiting for fix..."
+        LoggerService.GpsStatus.DISABLED  -> "GPS: disabled"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -201,6 +215,20 @@ fun LoggerScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        // GPS status badge
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = gpsColor.copy(alpha = 0.15f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                gpsLabel,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = gpsColor
+            )
+        }
 
         if (isRecording || imuCount > 0) {
             Card(modifier = Modifier.fillMaxWidth()) {

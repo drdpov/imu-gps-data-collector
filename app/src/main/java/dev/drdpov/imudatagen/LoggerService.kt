@@ -45,6 +45,9 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
     var imuSampleCount = 0L
     var gpsSampleCount = 0L
 
+    enum class GpsStatus { DISABLED, WAITING, CONNECTED }
+    @Volatile var gpsStatus = GpsStatus.DISABLED
+
     // Track latest GPS for combined logging if needed
     @Volatile var lastLat = Double.NaN
     @Volatile var lastLon = Double.NaN
@@ -129,8 +132,12 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun registerGps() {
-        // 1Hz GPS updates, 0 distance filter
-        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)
+        if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)
+            gpsStatus = GpsStatus.WAITING
+        } else {
+            gpsStatus = GpsStatus.DISABLED
+        }
     }
 
     // --- Sensor data accumulation per frame ---
@@ -173,6 +180,7 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
     override fun onLocationChanged(location: Location) {
         if (!isRecording.get()) return
 
+        gpsStatus = GpsStatus.CONNECTED
         lastLat = location.latitude
         lastLon = location.longitude
         lastAlt = location.altitude
