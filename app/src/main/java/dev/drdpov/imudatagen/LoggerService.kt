@@ -65,6 +65,11 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
         createNotificationChannel()
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(NOTIFICATION_ID, buildNotification("Ready — tap to record"))
+        return START_STICKY
+    }
+
     fun startRecording() {
         if (isRecording.get()) return
 
@@ -92,7 +97,9 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
         imuSampleCount = 0
         gpsSampleCount = 0
 
-        startForeground(NOTIFICATION_ID, buildNotification("Recording..."))
+        // Update notification text to reflect recording state
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(NOTIFICATION_ID, buildNotification("Recording..."))
     }
 
     fun stopRecording(): File? {
@@ -111,7 +118,8 @@ class LoggerService : Service(), SensorEventListener, LocationListener {
         gpsWriter?.close()
         gpsWriter = null
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(NOTIFICATION_ID, buildNotification("Ready — tap to record"))
 
         return outputDir
     }
