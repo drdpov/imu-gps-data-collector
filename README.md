@@ -38,7 +38,11 @@ timestamp_ms, elapsed_ms, latitude, longitude, altitude, speed_ms, accuracy_m, p
 - Android 12+ (API 35+)
 - Permissions: `ACCESS_FINE_LOCATION`, `HIGH_SAMPLING_RATE_SENSORS`, `FOREGROUND_SERVICE_LOCATION`
 
-## Setup
+## Installation
+Download the APK from [Releases](https://github.com/drdpov/imu-gps-data-collector/releases).
+Enable "Install from unknown sources" in Android settings before installing.
+
+## Dev Setup
 
 1. Clone the repo and open in Android Studio
 2. Build and install on device
